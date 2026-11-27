@@ -24,7 +24,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!recordsTableBody) return;
         recordsTableBody.innerHTML = "";
 
-        if (data.length === 0) {
+        if (!data || data.length === 0) {
             recordsTableBody.innerHTML = `<tr><td colspan="5" style="text-align: center;">No maintenance records found.</td></tr>`;
             return;
         }
@@ -52,9 +52,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
             const recordId = recordForm.dataset.editingId; // Clean primary key ID
             const recordData = {
-                title: document.getElementById("titleInput")?.value || document.getElementById("title")?.value,
-                category: document.getElementById("categoryInput")?.value || document.getElementById("category")?.value,
-                description: document.getElementById("descriptionInput")?.value || document.getElementById("description")?.value,
+                title: document.getElementById("titleInput")?.value.trim() || document.getElementById("title")?.value.trim() || "",
+                category: document.getElementById("categoryInput")?.value.trim() || document.getElementById("category")?.value.trim() || "",
+                description: document.getElementById("descriptionInput")?.value.trim() || document.getElementById("description")?.value.trim() || "",
                 status: document.getElementById("statusInput")?.value || document.getElementById("status")?.value || "Pending"
             };
 
@@ -69,7 +69,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 }
 
                 recordForm.reset();
-                loadRecords();
+                await loadRecords(); // Refresh the table immediately
             } catch (err) {
                 console.error("Operation failed:", err);
                 alert("Error: " + err.message);
@@ -89,7 +89,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 if (confirm("Are you sure you want to delete this record?")) {
                     try {
                         await recordService.remove(id);
-                        loadRecords();
+                        await loadRecords();
                     } catch (err) {
                         console.error("Delete failed:", err);
                         alert("Failed to delete record.");
@@ -143,12 +143,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // Helper to prevent XSS
     function escapeHtml(str) {
-        return String(str)
-            .replace(/&/g, "&amp;")
-            .replace(/</g, "&lt;")
-            .replace(/>/g, "&gt;")
-            .replace(/"/g, "&quot;")
-            .replace(/'/g, "&#039;");
+        return String(str || "")
+            .replace(/&/g, "&")
+            .replace(/</g, "<")
+            .replace(/>/g, ">")
+            .replace(/"/g, """)
+            .replace(/'/g, "'");
     }
 
     function showError(msg) {
