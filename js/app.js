@@ -51,25 +51,30 @@ document.addEventListener("DOMContentLoaded", () => {
             e.preventDefault();
 
             const recordId = recordForm.dataset.editingId; // Clean primary key ID
+            
+            // Flexible selectors to catch your input values regardless of HTML element IDs
+            const titleVal = document.getElementById("titleInput")?.value || document.getElementById("title")?.value || document.querySelector("[name='title']")?.value || "";
+            const categoryVal = document.getElementById("categoryInput")?.value || document.getElementById("category")?.value || document.querySelector("[name='category']")?.value || "";
+            const descVal = document.getElementById("descriptionInput")?.value || document.getElementById("description")?.value || document.querySelector("[name='description']")?.value || "";
+            const statusVal = document.getElementById("statusInput")?.value || document.getElementById("status")?.value || document.querySelector("[name='status']")?.value || "Pending";
+
             const recordData = {
-                title: document.getElementById("titleInput")?.value.trim() || document.getElementById("title")?.value.trim() || "",
-                category: document.getElementById("categoryInput")?.value.trim() || document.getElementById("category")?.value.trim() || "",
-                description: document.getElementById("descriptionInput")?.value.trim() || document.getElementById("description")?.value.trim() || "",
-                status: document.getElementById("statusInput")?.value || document.getElementById("status")?.value || "Pending"
+                title: titleVal.trim(),
+                category: categoryVal.trim(),
+                description: descVal.trim(),
+                status: statusVal
             };
 
             try {
                 if (recordId) {
-                    // Update existing record using clean ID
                     await recordService.update(recordId, recordData);
                     delete recordForm.dataset.editingId;
                 } else {
-                    // Create new record
                     await recordService.create(recordData);
                 }
 
                 recordForm.reset();
-                await loadRecords(); // Refresh the table immediately
+                await loadRecords(); // Instantly refreshes the UI list
             } catch (err) {
                 console.error("Operation failed:", err);
                 alert("Error: " + err.message);
@@ -98,21 +103,17 @@ document.addEventListener("DOMContentLoaded", () => {
             } else if (target.classList.contains("btn-edit")) {
                 const recordToEdit = records.find(r => String(r.id) === String(id));
                 if (recordToEdit) {
-                    // Populate form fields for editing
-                    const titleField = document.getElementById("titleInput") || document.getElementById("title");
-                    const categoryField = document.getElementById("categoryInput") || document.getElementById("category");
-                    const descField = document.getElementById("descriptionInput") || document.getElementById("description");
-                    const statusField = document.getElementById("statusInput") || document.getElementById("status");
+                    const titleField = document.getElementById("titleInput") || document.getElementById("title") || document.querySelector("[name='title']");
+                    const categoryField = document.getElementById("categoryInput") || document.getElementById("category") || document.querySelector("[name='category']");
+                    const descField = document.getElementById("descriptionInput") || document.getElementById("description") || document.querySelector("[name='description']");
+                    const statusField = document.getElementById("statusInput") || document.getElementById("status") || document.querySelector("[name='status']");
 
                     if (titleField) titleField.value = recordToEdit.title;
                     if (categoryField) categoryField.value = recordToEdit.category;
                     if (descField) descField.value = recordToEdit.description || "";
                     if (statusField) statusField.value = recordToEdit.status || "Pending";
 
-                    // Store clean ID safely in form dataset
                     recordForm.dataset.editingId = recordToEdit.id;
-                    
-                    // Scroll to form smoothly
                     recordForm.scrollIntoView({ behavior: "smooth" });
                 }
             }
@@ -141,7 +142,6 @@ document.addEventListener("DOMContentLoaded", () => {
     if (searchInput) searchInput.addEventListener("input", filterRecords);
     if (statusFilter) statusFilter.addEventListener("change", filterRecords);
 
-    // Helper to prevent XSS
     function escapeHtml(str) {
         return String(str || "")
             .replace(/&/g, "&")
@@ -157,6 +157,5 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     }
 
-    // Initial fetch on page load
     loadRecords();
 });
