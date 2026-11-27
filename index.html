@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Campus Maintenance Requests - ICT251</title>
+  <link rel="stylesheet" href="./css/styles.css">
+</head>
+
+<body>
+  <header>
+    <div class="container header-content">
+      <h1>Campus Maintenance Requests</h1>
+      <p>Report and track maintenance issues around campus.</p>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <section class="about-section card content-section">
+      <h2>About this system</h2>
+      <p>
+        This system allows users to submit, view, update and delete
+        campus maintenance requests. Records are managed through the
+        REST API provided by the Activity 7 backend.
+      </p>
+      <p><strong>Student Name:</strong> Pasche Simoonga &nbsp;|&nbsp; <strong>Student Number:</strong> 202509024</p>
+    </section>
+
+    <section class="dashboard">
+      <div class="dashboard-heading">
+        <div>
+          <h2>Maintenance Dashboard</h2>
+          <p>Manage reported maintenance requests.</p>
+        </div>
+        <p id="record-count" class="record-count">0 records</p>
+      </div>
+
+      <div class="dashboard-grid grid-container">
+
+        <!-- Maintenance Request Form -->
+        <section class="form-section card">
+          <h3 id="form-title">Add Maintenance Request</h3>
+
+          <form id="record-form">
+
+            <div class="form-group">
+              <label for="title-input">Request Title</label>
+              <input
+                type="text"
+                id="title-input"
+                name="title"
+                minlength="3"
+                maxlength="80"
+                placeholder="e.g. Broken classroom window"
+                required
+              >
+            </div>
+
+            <div class="form-group">
+              <label for="category-input">Category</label>
+              <input
+                type="text"
+                id="category-input"
+                name="category"
+                minlength="2"
+                maxlength="40"
+                placeholder="e.g. Electrical"
+                required
+              >
+            </div>
+
+            <div class="form-group">
+              <label for="description-input">Description</label>
+              <textarea
+                id="description-input"
+                name="description"
+                minlength="5"
+                maxlength="300"
+                rows="4"
+                placeholder="Describe the maintenance issue..."
+                required
+              ></textarea>
+            </div>
+
+            <div class="form-group">
+              <label for="status-input">Status</label>
+              <select id="status-input" name="status" required>
+                <option value="Pending">Pending</option>
+                <option value="In progress">In progress</option>
+                <option value="Completed">Completed</option>
+              </select>
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" id="save-btn" class="btn-primary">
+                Save Request
+              </button>
+
+              <button type="button" id="cancel-edit-btn" class="btn-secondary" style="display: none;">
+                Cancel
+              </button>
+            </div>
+
+          </form>
+        </section>
+
+        <!-- Maintenance Records -->
+        <section class="records-section card">
+
+          <div class="records-heading">
+            <h3>Maintenance Requests</h3>
+            <p>Search, filter and manage submitted requests.</p>
+          </div>
+
+          <!-- Search and Filter -->
+          <div class="filters filter-group">
+
+            <div class="form-group">
+              <label for="search-input">Search Requests</label>
+              <input
+                type="search"
+                id="search-input"
+                placeholder="Search title, category or description..."
+              >
+            </div>
+
+            <div class="form-group">
+              <label for="status-filter">Filter by Status</label>
+              <select id="status-filter">
+                <option value="all">All Statuses</option>
+                <option value="Pending">Pending</option>
+                <option value="In progress">In progress</option>
+                <option value="Completed">Completed</option>
+              </select>
+            </div>
+
+          </div>
+
+          <p id="status-message" role="status" aria-live="polite"></p>
+
+          <!-- Records Table -->
+          <div class="table-wrapper table-responsive">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Title</th>
+                  <th>Category</th>
+                  <th>Description</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+
+              <tbody id="record-list">
+                <!-- Records are loaded from the Activity 7 REST API -->
+              </tbody>
+
+            </table>
+          </div>
+
+        </section>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="container">
+    <p>ICT251 - Campus Maintenance Requests | Pasche Simoonga (202509024)</p>
+  </footer>
+
+  <!-- JavaScript Application -->
+  <script type="module" src="./js/app.js"></script>
+
+</body>
+</html>
