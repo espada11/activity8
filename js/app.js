@@ -1,213 +1,162 @@
-// js/app.js
 import { recordService } from "./data.js";
 
-let records = [];
-let editingId = null;
-
-// DOM Elements
-const recordForm = document.getElementById("record-form");
-const recordListEl = document.getElementById("record-list");
-const statusMessageEl = document.getElementById("status-message");
-const searchInput = document.getElementById("search-input");
-const statusFilter = document.getElementById("status-filter");
-const recordCountEl = document.getElementById("record-count");
-const cancelEditBtn = document.getElementById("cancel-edit-btn");
-const saveBtn = document.getElementById("save-btn");
-const formTitle = document.getElementById("form-title");
-
 document.addEventListener("DOMContentLoaded", () => {
-  loadAndRender();
+    const recordsTableBody = document.getElementById("recordsTableBody") || document.getElementById("table-body");
+    const recordForm = document.getElementById("recordForm") || document.getElementById("maintenance-form");
+    const searchInput = document.getElementById("searchInput");
+    const statusFilter = document.getElementById("statusFilter");
 
-  if (recordForm) recordForm.addEventListener("submit", handleFormSubmit);
-  if (cancelEditBtn) cancelEditBtn.addEventListener("click", resetForm);
-  if (searchInput) searchInput.addEventListener("input", renderRecords);
-  if (statusFilter) statusFilter.addEventListener("change", renderRecords);
-});
+    let records = [];
 
-async function loadAndRender() {
-  try {
-    records = await recordService.list();
-    renderRecords();
-  } catch (error) {
-    showStatus(`Failed to load records: ${error.message}`, "error");
-  }
-}
-
-function renderRecords() {
-  const searchTerm = searchInput ? searchInput.value.toLowerCase().trim() : "";
-  const selectedStatus = statusFilter ? statusFilter.value : "all";
-
-  const filtered = records.filter(record => {
-    const matchesSearch =
-      record.title.toLowerCase().includes(searchTerm) ||
-      record.description.toLowerCase().includes(searchTerm) ||
-      record.category.toLowerCase().includes(searchTerm);
-
-    const matchesStatus =
-      selectedStatus === "all" ||
-      !selectedStatus ||
-      record.status.toLowerCase() === selectedStatus.toLowerCase();
-
-    return matchesSearch && matchesStatus;
-  });
-
-  if (recordCountEl) {
-    recordCountEl.textContent = `Showing ${filtered.length} of ${records.length} records`;
-  }
-
-  recordListEl.innerHTML = "";
-
-  if (filtered.length === 0) {
-    recordListEl.innerHTML = `<tr><td colspan="6" class="empty-state">No records found matching your criteria.</td></tr>`;
-    return;
-  }
-
-  filtered.forEach(record => {
-    const tr = document.createElement("tr");
-
-    const tdId = document.createElement("td");
-    tdId.textContent = record.id;
-
-    const tdTitle = document.createElement("td");
-    tdTitle.textContent = record.title;
-
-    const tdCategory = document.createElement("td");
-    tdCategory.textContent = record.category;
-
-    const tdDesc = document.createElement("td");
-    tdDesc.textContent = record.description;
-
-    const tdStatus = document.createElement("td");
-    tdStatus.textContent = record.status;
-
-    const tdActions = document.createElement("td");
-    tdActions.className = "action-buttons";
-
-    const viewBtn = document.createElement("button");
-    viewBtn.type = "button";
-    viewBtn.textContent = "View";
-    viewBtn.className = "btn-view";
-    viewBtn.onclick = () => handleView(record.id);
-
-    const editBtn = document.createElement("button");
-    editBtn.type = "button";
-    editBtn.textContent = "Edit";
-    editBtn.className = "btn-edit";
-    editBtn.onclick = () => handleEditPrep(record);
-
-    const deleteBtn = document.createElement("button");
-    deleteBtn.type = "button";
-    deleteBtn.textContent = "Delete";
-    deleteBtn.className = "btn-delete";
-    deleteBtn.onclick = () => handleDelete(record.id);
-
-    tdActions.append(viewBtn, editBtn, deleteBtn);
-    tr.append(tdId, tdTitle, tdCategory, tdDesc, tdStatus, tdActions);
-    recordListEl.appendChild(tr);
-  });
-}
-
-async function handleFormSubmit(e) {
-  e.preventDefault();
-
-  const titleInput = document.getElementById("title-input");
-  const categoryInput = document.getElementById("category-input");
-  const descriptionInput = document.getElementById("description-input");
-  const statusInput = document.getElementById("status-input");
-
-  const title = titleInput.value.trim();
-  const category = categoryInput.value.trim();
-  const description = descriptionInput.value.trim();
-  const status = statusInput.value;
-
-  // Length validations matching requirements
-  if (title.length < 3 || title.length > 80) {
-    showStatus("Title must be between 3 and 80 characters.", "error");
-    return;
-  }
-  if (category.length < 2 || category.length > 40) {
-    showStatus("Category must be between 2 and 40 characters.", "error");
-    return;
-  }
-  if (description.length < 5 || description.length > 300) {
-    showStatus("Description must be between 5 and 300 characters.", "error");
-    return;
-  }
-
-  const payload = { title, category, description, status };
-
-  try {
-    if (editingId) {
-      await recordService.update(editingId, payload);
-      showStatus("Record updated successfully!", "success");
-    } else {
-      await recordService.create(payload);
-      showStatus("Record added successfully!", "success");
+    // Load and display all records
+    async function loadRecords() {
+        try {
+            records = await recordService.list();
+            renderRecords(records);
+        } catch (err) {
+            console.error("Failed to load records:", err);
+            showError("Could not connect to the backend server. Please try again later.");
+        }
     }
 
-    resetForm();
-    records = await recordService.list();
-    renderRecords();
-  } catch (error) {
-    showStatus(`Action failed: ${error.message}`, "error");
-  }
-}
+    // Render records into the UI table or list
+    function renderRecords(data) {
+        if (!recordsTableBody) return;
+        recordsTableBody.innerHTML = "";
 
-async function handleView(id) {
-  try {
-    const record = await recordService.get(id);
-    alert(`Record Details (ID: ${record.id})\n\nTitle: ${record.title}\nCategory: ${record.category}\nStatus: ${record.status}\nDescription: ${record.description}`);
-  } catch (error) {
-    showStatus(error.message, "error");
-  }
-}
+        if (data.length === 0) {
+            recordsTableBody.innerHTML = `<tr><td colspan="5" style="text-align: center;">No maintenance records found.</td></tr>`;
+            return;
+        }
 
-function handleEditPrep(record) {
-  editingId = record.id;
-  document.getElementById("title-input").value = record.title;
-  document.getElementById("category-input").value = record.category;
-  document.getElementById("description-input").value = record.description;
+        data.forEach((record) => {
+            const tr = document.createElement("tr");
+            tr.innerHTML = `
+                <td>${escapeHtml(record.title)}</td>
+                <td>${escapeHtml(record.category)}</td>
+                <td>${escapeHtml(record.description || "")}</td>
+                <td><span class="badge status-${(record.status || "Pending").toLowerCase()}">${escapeHtml(record.status || "Pending")}</span></td>
+                <td>
+                    <button class="btn-edit" data-id="${record.id}">Edit</button>
+                    <button class="btn-delete" data-id="${record.id}">Delete</button>
+                </td>
+            `;
+            recordsTableBody.appendChild(tr);
+        });
+    }
 
-  const statusSelect = document.getElementById("status-input");
-  const matchedOption = Array.from(statusSelect.options).find(
-    opt => opt.value.toLowerCase() === record.status.toLowerCase()
-  );
-  statusSelect.value = matchedOption ? matchedOption.value : "Pending";
+    // Handle form submission for creating or updating records
+    if (recordForm) {
+        recordForm.addEventListener("submit", async (e) => {
+            e.preventDefault();
 
-  formTitle.textContent = `Edit Record #${record.id}`;
-  saveBtn.textContent = "Save Changes";
-  cancelEditBtn.style.display = "inline-block";
-  window.scrollTo({ top: 0, behavior: "smooth" });
-}
+            const recordId = recordForm.dataset.editingId; // Clean primary key ID
+            const recordData = {
+                title: document.getElementById("titleInput")?.value || document.getElementById("title")?.value,
+                category: document.getElementById("categoryInput")?.value || document.getElementById("category")?.value,
+                description: document.getElementById("descriptionInput")?.value || document.getElementById("description")?.value,
+                status: document.getElementById("statusInput")?.value || document.getElementById("status")?.value || "Pending"
+            };
 
-function resetForm() {
-  editingId = null;
-  recordForm.reset();
-  formTitle.textContent = "Add Maintenance Request";
-  saveBtn.textContent = "Save Request";
-  cancelEditBtn.style.display = "none";
-}
+            try {
+                if (recordId) {
+                    // Update existing record using clean ID
+                    await recordService.update(recordId, recordData);
+                    delete recordForm.dataset.editingId;
+                } else {
+                    // Create new record
+                    await recordService.create(recordData);
+                }
 
-async function handleDelete(id) {
-  const confirmed = confirm("Are you sure you want to delete this record?");
-  if (!confirmed) return;
+                recordForm.reset();
+                loadRecords();
+            } catch (err) {
+                console.error("Operation failed:", err);
+                alert("Error: " + err.message);
+            }
+        });
+    }
 
-  try {
-    await recordService.remove(id);
-    showStatus("Record deleted successfully.", "success");
-    records = await recordService.list();
-    renderRecords();
-  } catch (error) {
-    showStatus(error.message, "error");
-  }
-}
+    // Handle clicks for Edit and Delete buttons on table rows
+    if (recordsTableBody) {
+        recordsTableBody.addEventListener("click", async (e) => {
+            const target = e.target;
+            const id = target.dataset.id;
 
-function showStatus(message, type) {
-  if (!statusMessageEl) return;
-  statusMessageEl.textContent = message;
-  statusMessageEl.className = `status-banner status-${type}`;
-  setTimeout(() => {
-    statusMessageEl.textContent = "";
-    statusMessageEl.className = "";
-  }, 4000);
-}
+            if (!id) return;
+
+            if (target.classList.contains("btn-delete")) {
+                if (confirm("Are you sure you want to delete this record?")) {
+                    try {
+                        await recordService.remove(id);
+                        loadRecords();
+                    } catch (err) {
+                        console.error("Delete failed:", err);
+                        alert("Failed to delete record.");
+                    }
+                }
+            } else if (target.classList.contains("btn-edit")) {
+                const recordToEdit = records.find(r => String(r.id) === String(id));
+                if (recordToEdit) {
+                    // Populate form fields for editing
+                    const titleField = document.getElementById("titleInput") || document.getElementById("title");
+                    const categoryField = document.getElementById("categoryInput") || document.getElementById("category");
+                    const descField = document.getElementById("descriptionInput") || document.getElementById("description");
+                    const statusField = document.getElementById("statusInput") || document.getElementById("status");
+
+                    if (titleField) titleField.value = recordToEdit.title;
+                    if (categoryField) categoryField.value = recordToEdit.category;
+                    if (descField) descField.value = recordToEdit.description || "";
+                    if (statusField) statusField.value = recordToEdit.status || "Pending";
+
+                    // Store clean ID safely in form dataset
+                    recordForm.dataset.editingId = recordToEdit.id;
+                    
+                    // Scroll to form smoothly
+                    recordForm.scrollIntoView({ behavior: "smooth" });
+                }
+            }
+        });
+    }
+
+    // Search and filter handling
+    function filterRecords() {
+        const query = searchInput ? searchInput.value.toLowerCase() : "";
+        const selectedStatus = statusFilter ? statusFilter.value : "All";
+
+        const filtered = records.filter(record => {
+            const matchesSearch = 
+                (record.title && record.title.toLowerCase().includes(query)) ||
+                (record.category && record.category.toLowerCase().includes(query)) ||
+                (record.description && record.description.toLowerCase().includes(query));
+            
+            const matchesStatus = selectedStatus === "All" || record.status === selectedStatus;
+
+            return matchesSearch && matchesStatus;
+        });
+
+        renderRecords(filtered);
+    }
+
+    if (searchInput) searchInput.addEventListener("input", filterRecords);
+    if (statusFilter) statusFilter.addEventListener("change", filterRecords);
+
+    // Helper to prevent XSS
+    function escapeHtml(str) {
+        return String(str)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#039;");
+    }
+
+    function showError(msg) {
+        if (recordsTableBody) {
+            recordsTableBody.innerHTML = `<tr><td colspan="5" style="text-align: center; color: red;">${msg}</td></tr>`;
+        }
+    }
+
+    // Initial fetch on page load
+    loadRecords();
+});
