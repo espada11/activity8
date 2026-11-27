@@ -8,7 +8,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     let records = [];
 
-    // Load and display all records
+    // Load and display all records from PostgreSQL via backend
     async function loadRecords() {
         try {
             records = await recordService.list();
@@ -19,7 +19,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     }
 
-    // Render records into the UI table or list
+    // Render records into the UI table/list container
     function renderRecords(data) {
         if (!recordsTableBody) return;
         recordsTableBody.innerHTML = "";
@@ -52,7 +52,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             const recordId = recordForm.dataset.editingId; // Clean primary key ID
             
-            // Flexible selectors to catch your input values regardless of HTML element IDs
+            // Flexible selectors to catch input values regardless of exact element IDs
             const titleVal = document.getElementById("titleInput")?.value || document.getElementById("title")?.value || document.querySelector("[name='title']")?.value || "";
             const categoryVal = document.getElementById("categoryInput")?.value || document.getElementById("category")?.value || document.querySelector("[name='category']")?.value || "";
             const descVal = document.getElementById("descriptionInput")?.value || document.getElementById("description")?.value || document.querySelector("[name='description']")?.value || "";
@@ -74,7 +74,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 }
 
                 recordForm.reset();
-                await loadRecords(); // Instantly refreshes the UI list
+                await loadRecords(); // Instantly refreshes the table to show the new record
             } catch (err) {
                 console.error("Operation failed:", err);
                 alert("Error: " + err.message);
@@ -144,11 +144,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function escapeHtml(str) {
         return String(str || "")
-            .replace(/&/g, "&")
-            .replace(/</g, "<")
-            .replace(/>/g, ">")
-            .replace(/"/g, """)
-            .replace(/'/g, "'");
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#039;");
     }
 
     function showError(msg) {
@@ -157,5 +157,6 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     }
 
+    // Initial fetch on page load
     loadRecords();
 });
